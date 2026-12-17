@@ -1,0 +1,1085 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Payday check-in</title>
+<style>
+:root {
+  --bg: #f6f5f2; --surface: #ffffff; --surface-2: #f0efeb; --line: #e3e1db;
+  --text: #1d1d1b; --muted: #6b6a65; --faint: #9a988f;
+  --accent: #2f5d50; --accent-soft: #e3eee9; --accent-text: #ffffff;
+  --good: #2e7d4f; --warn: #a15c00; --warn-soft: #fbefdc; --bad: #b3261e; --bad-soft: #fbe4e2;
+  --chart: #2f5d50; --chart-fill: rgba(47,93,80,.10);
+  --radius: 14px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #141513; --surface: #1d1f1c; --surface-2: #262825; --line: #33362f;
+    --text: #ecebe6; --muted: #a3a29b; --faint: #74736c;
+    --accent: #7fbfa9; --accent-soft: #1f3330; --accent-text: #0f1a17;
+    --good: #6fcf97; --warn: #f0b35a; --warn-soft: #3a2c16; --bad: #f2867c; --bad-soft: #3d1f1c;
+    --chart: #7fbfa9; --chart-fill: rgba(127,191,169,.14);
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  padding-bottom: calc(96px + env(safe-area-inset-bottom));
+}
+.wrap { max-width: 560px; margin: 0 auto; padding: 0 16px; }
+header.top { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); }
+header.top .wrap { display: flex; align-items: center; gap: 8px; padding-top: 10px; padding-bottom: 10px; }
+header.top h1 { font-size: 17px; margin: 0; flex: 1; letter-spacing: -.01em; }
+.tabs { display: flex; gap: 4px; background: var(--surface-2); padding: 3px; border-radius: 10px; }
+.tabs button { border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 14px; padding: 6px 10px; border-radius: 8px; cursor: pointer; }
+.tabs button.on { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.08); font-weight: 600; }
+.demo-banner { background: var(--warn-soft); color: var(--warn); font-size: 13px; text-align: center; padding: 6px 16px; }
+
+section.view { display: none; padding-top: 14px; }
+section.view.on { display: block; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; margin-bottom: 12px; }
+.step-label { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 18px 2px 8px; font-weight: 600; }
+.row { display: flex; align-items: center; gap: 10px; }
+.row.between { justify-content: space-between; }
+.muted { color: var(--muted); } .faint { color: var(--faint); }
+.small { font-size: 13px; }
+.num { font-variant-numeric: tabular-nums; }
+label.field { display: block; font-size: 12px; color: var(--muted); }
+input[type=text], input[type=number], input[type=date], input[type=email], input[type=password], input[inputmode] {
+  width: 100%; font: inherit; font-size: 16px; color: var(--text); background: var(--surface);
+  border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; margin-top: 3px;
+}
+input:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: transparent; }
+input:disabled { opacity: .5; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.grid3 { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 8px; }
+button.btn { font: inherit; border: 1px solid var(--line); background: var(--surface); color: var(--text); border-radius: 10px; padding: 9px 14px; cursor: pointer; }
+button.btn.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 600; }
+button.btn.small { padding: 5px 10px; font-size: 13px; }
+button.link { border: 0; background: none; color: var(--accent); font: inherit; font-size: 13px; padding: 0; cursor: pointer; }
+button.x { border: 0; background: none; color: var(--faint); font-size: 18px; line-height: 1; padding: 4px 6px; cursor: pointer; }
+.check { display: flex; align-items: center; gap: 8px; font-size: 14px; margin-top: 10px; cursor: pointer; }
+.check input { width: 18px; height: 18px; accent-color: var(--accent); }
+
+.cardrow { padding: 12px 0; border-top: 1px solid var(--line); }
+.cardrow:first-child { border-top: 0; padding-top: 0; }
+.cardrow .name { font-weight: 600; }
+.pill { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 99px; background: var(--surface-2); color: var(--muted); }
+.pill.hot { background: var(--bad-soft); color: var(--bad); }
+.pill.ok { background: var(--accent-soft); color: var(--accent); }
+.owner { font-size: 12px; color: var(--faint); margin-left: 6px; font-weight: 400; }
+
+.hero { text-align: center; padding: 18px 14px; }
+.hero .label { font-size: 13px; color: var(--muted); }
+.hero .big { font-size: 40px; font-weight: 700; letter-spacing: -.02em; margin: 2px 0; }
+.hero.neg .big { color: var(--bad); }
+.math { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; text-align: left; }
+.math .line { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; font-size: 14px; }
+.math .line.total { border-top: 1px solid var(--line); margin-top: 4px; padding-top: 7px; font-weight: 600; }
+.math .sub { font-size: 12px; color: var(--faint); padding: 0 0 4px 12px; }
+.note { font-size: 13px; border-radius: 10px; padding: 8px 10px; margin-top: 10px; }
+.note.warn { background: var(--warn-soft); color: var(--warn); }
+.note.bad { background: var(--bad-soft); color: var(--bad); }
+.note.info { background: var(--accent-soft); color: var(--accent); }
+
+.payrow { display: grid; grid-template-columns: 1fr 120px; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+.payrow:first-child { border-top: 0; padding-top: 0; }
+.payrow .why { font-size: 12px; color: var(--muted); }
+.totals { display: flex; justify-content: space-between; font-size: 14px; padding-top: 10px; margin-top: 4px; border-top: 1px solid var(--line); }
+
+.savebar { position: fixed; left: 0; right: 0; bottom: 0; background: var(--bg); border-top: 1px solid var(--line); padding: 10px 0 calc(10px + env(safe-area-inset-bottom)); z-index: 6; }
+.savebar .wrap { display: flex; align-items: center; gap: 10px; }
+.savebar .status { flex: 1; font-size: 13px; color: var(--muted); }
+.savebar button { min-width: 150px; }
+
+.upc { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.upc:first-child { border-top: 0; }
+.upc .what { flex: 1; } .upc.past { opacity: .55; }
+.addform { display: grid; grid-template-columns: 1.4fr 1fr 1.2fr auto; gap: 6px; margin-top: 10px; align-items: end; }
+.addform input { margin-top: 0; }
+
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.stat { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; }
+.stat .k { font-size: 12px; color: var(--muted); }
+.stat .v { font-size: 22px; font-weight: 700; letter-spacing: -.01em; }
+.stat .d { font-size: 12px; }
+.down { color: var(--good); } .up { color: var(--bad); }
+.chips { display: flex; gap: 6px; margin-bottom: 8px; }
+.chips button { font: inherit; font-size: 13px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); border-radius: 99px; padding: 4px 12px; cursor: pointer; }
+.chips button.on { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+svg.chart { width: 100%; height: auto; display: block; touch-action: pan-y; }
+svg.chart text { fill: var(--faint); font-size: 11px; }
+.readout { font-size: 13px; color: var(--muted); min-height: 20px; }
+table.t { width: 100%; border-collapse: collapse; font-size: 14px; }
+table.t th { text-align: left; font-weight: 500; color: var(--muted); font-size: 12px; padding: 6px 4px; border-bottom: 1px solid var(--line); }
+table.t td { padding: 7px 4px; border-bottom: 1px solid var(--line); }
+table.t .r { text-align: right; }
+.bar { height: 6px; background: var(--surface-2); border-radius: 99px; overflow: hidden; margin-top: 4px; }
+.bar i { display: block; height: 100%; background: var(--accent); }
+.bar i.hot { background: var(--bad); }
+
+.setrow { display: grid; gap: 6px; padding: 10px 0; border-top: 1px solid var(--line); }
+.setrow:first-of-type { border-top: 0; }
+.setrow .cols { display: grid; grid-template-columns: 1.6fr 1fr 1fr; gap: 6px; }
+.setrow .cols4 { display: grid; grid-template-columns: 1.6fr 1fr .7fr .7fr; gap: 6px; }
+.saved-flash { font-size: 12px; color: var(--good); }
+.empty { text-align: center; color: var(--muted); padding: 24px 8px; font-size: 14px; }
+.login { max-width: 360px; margin: 12vh auto 0; }
+.login h2 { margin: 0 0 4px; }
+.err { color: var(--bad); font-size: 13px; min-height: 18px; margin-top: 6px; }
+details summary { cursor: pointer; list-style: none; }
+details summary::-webkit-details-marker { display: none; }
+@media (max-width: 480px) {
+  .addform { grid-template-columns: 1fr 1fr; }
+  .addform > :first-child { grid-column: 1 / -1; }
+  .addform button { grid-column: 1 / -1; }
+}
+@media (max-width: 380px) {
+  .grid3 { grid-template-columns: 1fr 1fr; }
+  .grid3 > :first-child { grid-column: 1 / -1; }
+  .addform { grid-template-columns: 1fr 1fr; }
+  .tabs button { padding: 6px 8px; }
+}
+</style>
+</head>
+<body>
+
+<div id="loginScreen" class="wrap" hidden>
+  <div class="login card">
+    <h2>Payday check-in</h2>
+    <p class="muted small" style="margin-top:0">Same login as the household dashboard.</p>
+    <label class="field">Email<input type="email" id="loginEmail" autocomplete="username"></label>
+    <div style="height:8px"></div>
+    <label class="field">Password<input type="password" id="loginPassword" autocomplete="current-password"></label>
+    <div class="err" id="loginError"></div>
+    <button class="btn primary" style="width:100%;margin-top:6px" data-action="login">Sign in</button>
+  </div>
+</div>
+
+<div id="app" hidden>
+  <div id="demoBanner" class="demo-banner" hidden>Demo mode with made-up numbers. Nothing here is saved.</div>
+  <header class="top">
+    <div class="wrap">
+      <h1>Payday</h1>
+      <nav class="tabs" id="tabs">
+        <button data-tab="checkin" class="on">Check-in</button>
+        <button data-tab="trend">Trend</button>
+        <button data-tab="setup">Setup</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- ================= CHECK-IN ================= -->
+    <section class="view on" id="view-checkin">
+      <div class="row between" style="margin-top:2px">
+        <div>
+          <div style="font-weight:600" id="periodTitle"></div>
+          <div class="small muted" id="periodSub"></div>
+        </div>
+        <label class="field" style="width:150px">Check-in date<input type="date" id="checkinDate"></label>
+      </div>
+
+      <div class="step-label">1 · Joint checking</div>
+      <div class="card">
+        <label class="field">Balance right now<input id="jointBalance" inputmode="decimal" placeholder="0.00"></label>
+        <label class="check"><input type="checkbox" id="paycheckIn"> <span id="paycheckInLabel">My paycheck is already in this balance</span></label>
+      </div>
+
+      <div class="step-label">2 · Card balances <span class="faint" id="cardsProgress" style="text-transform:none;letter-spacing:0;font-weight:400"></span></div>
+      <div class="card" id="cardInputs"></div>
+
+      <div class="step-label">3 · Coming up before next payday</div>
+      <div class="card">
+        <div id="upcomingList"></div>
+        <div class="addform">
+          <label class="field">What<input type="text" id="upItem" placeholder="Vet visit"></label>
+          <label class="field">Amount<input id="upAmount" inputmode="decimal" placeholder="0"></label>
+          <label class="field">Date (optional)<input type="date" id="upDate"></label>
+          <button class="btn small" data-action="addUpcoming" style="height:40px">Add</button>
+        </div>
+        <div class="small faint" style="margin-top:8px">One-off stuff the recurring bills don't cover. Undated items count every check-in until you remove them.</div>
+      </div>
+
+      <div class="step-label">Result</div>
+      <div class="card hero" id="hero"></div>
+
+      <div class="step-label">4 · Suggested payments</div>
+      <div class="card" id="payPanel"></div>
+    </section>
+
+    <!-- ================= TREND ================= -->
+    <section class="view" id="view-trend">
+      <div class="stats" id="trendStats"></div>
+      <div class="card">
+        <div class="row between" style="margin-bottom:6px">
+          <div style="font-weight:600">Total card balance</div>
+          <div class="chips" id="rangeChips" style="margin:0">
+            <button data-range="180">6M</button><button data-range="365" class="on">1Y</button><button data-range="0">All</button>
+          </div>
+        </div>
+        <div class="readout" id="chartReadout"></div>
+        <div id="chartBox"></div>
+      </div>
+      <div class="card">
+        <div style="font-weight:600;margin-bottom:6px">By card</div>
+        <div id="byCard"></div>
+      </div>
+      <div class="card">
+        <div style="font-weight:600;margin-bottom:6px">Check-ins</div>
+        <div id="historyTable"></div>
+      </div>
+    </section>
+
+    <!-- ================= SETUP ================= -->
+    <section class="view" id="view-setup">
+      <div class="step-label">Money in and the buffer</div>
+      <div class="card">
+        <div class="grid2">
+          <label class="field">My paycheck (each)<input data-setting="payAmount" inputmode="decimal"></label>
+          <label class="field">Joint buffer to keep<input data-setting="buffer" inputmode="decimal"></label>
+          <label class="field">Bibi's transfer to joint<input data-setting="transferAmount" inputmode="decimal"></label>
+          <label class="field">Transfer day of month<input data-setting="transferDay" inputmode="numeric" placeholder="e.g. 1"></label>
+        </div>
+        <div class="small faint" style="margin-top:8px">Paydays are the 15th and the last day of the month, moved to Friday when they land on a weekend.</div>
+        <div class="saved-flash" id="settingsSaved"></div>
+      </div>
+
+      <div class="step-label">Cards</div>
+      <div class="card" id="setupCards"></div>
+
+      <div class="step-label">Recurring bills paid from checking</div>
+      <div class="card" id="setupBills"></div>
+      <div class="small faint" style="margin:-4px 2px 12px">Leave out anything charged to a card, since the card payment already covers it. Bills on the separate PayPal account belong here, because joint tops that account up.</div>
+
+      <div class="row between" style="margin:20px 2px">
+        <a href="dashboard.html" class="small" style="color:var(--accent)">Open the full dashboard</a>
+        <button class="link" data-action="logout">Sign out</button>
+      </div>
+    </section>
+  </main>
+
+  <div class="savebar" id="savebar">
+    <div class="wrap">
+      <div class="status" id="saveStatus"></div>
+      <button class="btn primary" data-action="save">Save check-in</button>
+    </div>
+  </div>
+</div>
+
+<!-- =========================================================
+     CORE MATH: plain functions, no DOM, no Firebase.
+     Kept separate so it can be tested on its own.
+     ========================================================= -->
+<script id="core">
+const PD = (() => {
+  const pad = n => String(n).padStart(2, '0');
+  const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const parseISO = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+  const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+  const lastDay = (y, m) => new Date(y, m + 1, 0).getDate();
+  const dayDiff = (a, b) => Math.round((b - a) / 864e5);
+  const blank = v => v === null || v === undefined || String(v).trim() === '';
+  // Number guard: "$1,234.50" -> 1234.5, junk -> 0. Never returns NaN.
+  const num = v => {
+    if (blank(v)) return 0;
+    const n = parseFloat(String(v).replace(/[$,\s]/g, ''));
+    return Number.isFinite(n) ? n : 0;
+  };
+  const r2 = n => Math.round(n * 100) / 100;
+
+  // Normalise whatever date shape is stored (ISO string, M/D/YY, Firestore
+  // Timestamp, Date, Excel serial) to YYYY-MM-DD, or '' if unreadable.
+  function toISO(v) {
+    if (blank(v)) return '';
+    if (typeof v === 'string') {
+      let m = v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+      if (m) return `${m[1]}-${pad(+m[2])}-${pad(+m[3])}`;
+      m = v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);
+      if (m) { let y = +m[3]; if (y < 100) y += 2000; return `${y}-${pad(+m[1])}-${pad(+m[2])}`; }
+      const d = new Date(v); return isNaN(d) ? '' : iso(d);
+    }
+    if (typeof v.toDate === 'function') return iso(v.toDate());
+    if (v instanceof Date) return isNaN(v) ? '' : iso(v);
+    if (typeof v === 'number' && v > 20000 && v < 80000) {
+      const d = new Date(Date.UTC(1899, 11, 30) + v * 864e5);
+      return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
+    }
+    return '';
+  }
+
+  // Luis: 15th and last day of month; Sat -> Fri, Sun -> Fri.
+  function weekendShift(d) { const w = d.getDay(); return w === 6 ? addDays(d, -1) : w === 0 ? addDays(d, -2) : d; }
+  function paydaysAround(today) {
+    const out = [];
+    for (let k = -2; k <= 3; k++) {
+      const b = new Date(today.getFullYear(), today.getMonth() + k, 1);
+      const y = b.getFullYear(), m = b.getMonth();
+      out.push(weekendShift(new Date(y, m, 15)), weekendShift(new Date(y, m, lastDay(y, m))));
+    }
+    return out.sort((a, b) => a - b);
+  }
+  // The check-in belongs to the nearest payday (ties go to the one already
+  // passed). The money window runs from the check-in date up to, not
+  // including, the payday after that one.
+  function period(todayISO) {
+    const today = parseISO(todayISO);
+    const list = paydaysAround(today);
+    let best = list[0], bestDist = Infinity;
+    for (const p of list) {
+      const dist = Math.abs(dayDiff(today, p));
+      if (dist < bestDist) { best = p; bestDist = dist; }
+    }
+    const next = list.find(p => p > best);
+    return {
+      start: todayISO, payday: iso(best), end: iso(next),
+      paydayIsFuture: best > today, daysToNext: dayDiff(today, next),
+    };
+  }
+
+  // Dates a day-of-month thing lands on inside [startISO, endISO).
+  // Day 31 in a 30-day month lands on the 30th (no clamping to 28).
+  function dayOfMonthHits(days, startISO, endISO) {
+    const valid = days.map(num).filter(d => d >= 1 && d <= 31);
+    const start = parseISO(startISO), end = parseISO(endISO), out = new Set();
+    for (let k = -1; k <= 2; k++) {
+      const b = new Date(start.getFullYear(), start.getMonth() + k, 1);
+      const y = b.getFullYear(), m = b.getMonth();
+      for (const d of valid) {
+        const dt = new Date(y, m, Math.min(d, lastDay(y, m)));
+        if (dt >= start && dt < end) out.add(iso(dt));
+      }
+    }
+    return [...out].sort();
+  }
+  function billDays(bill) {
+    if (bill.frequency === 'semimonthly') return [bill.dueDay, bill.dueDay2];
+    if (bill.frequency === 'monthly') return [bill.dueDay];
+    return [];
+  }
+  // Recurring bills the payday math looks at: monthly and twice-a-month bills
+  // paid from checking. "biweekly" rows in the old app are card spending, so
+  // they're skipped. A bill can be switched off with countsInPayday=false.
+  function isCheckingBill(b) {
+    return (b.frequency === 'monthly' || b.frequency === 'semimonthly') && b.countsInPayday !== false;
+  }
+  function billsInWindow(bills, p) {
+    const hits = [], undated = [];
+    for (const b of bills.filter(isCheckingBill)) {
+      const days = billDays(b).map(num).filter(d => d >= 1 && d <= 31);
+      if (!days.length) { undated.push(b); continue; }
+      for (const date of dayOfMonthHits(days, p.start, p.end)) hits.push({ id: b.id, item: b.item || 'Bill', amount: num(b.amount), date });
+    }
+    hits.sort((a, b) => a.date.localeCompare(b.date));
+    return { hits, undated };
+  }
+
+  function upcomingInWindow(items, p) {
+    return items.map(u => {
+      const date = toISO(u.date);
+      const counts = !date || (date >= p.start && date < p.end);
+      const past = !!date && date < p.start;
+      return { ...u, date, amount: num(u.amount), counts, past };
+    }).sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999'));
+  }
+
+  // Safe-to-send-to-cards = joint + money landing before next payday
+  //   - checking bills due before next payday - one-offs - buffer.
+  function safeToPay({ jointBalance, paycheckIn, transferIn, settings, p, bills, upcoming }) {
+    const lines = [];
+    const joint = num(jointBalance);
+    let total = joint;
+    if (!paycheckIn && num(settings.payAmount) > 0) {
+      lines.push({ kind: 'in', label: 'My paycheck', date: p.payday, amount: num(settings.payAmount) });
+      total += num(settings.payAmount);
+    }
+    if (transferIn && num(settings.transferAmount) > 0) {
+      lines.push({ kind: 'in', label: "Bibi's transfer", amount: num(settings.transferAmount) });
+      total += num(settings.transferAmount);
+    }
+    const b = billsInWindow(bills, p);
+    const billTotal = r2(b.hits.reduce((s, h) => s + h.amount, 0));
+    const up = upcomingInWindow(upcoming, p).filter(u => u.counts);
+    const upTotal = r2(up.reduce((s, u) => s + u.amount, 0));
+    const buffer = blank(settings.buffer) ? 300 : num(settings.buffer);
+    total = r2(total - billTotal - upTotal - buffer);
+    return { joint, incomeLines: lines, bills: b.hits, undatedBills: b.undated, billTotal, upcoming: up, upTotal, buffer, safe: total };
+  }
+
+  function transferExpected(settings, p) {
+    const day = num(settings.transferDay);
+    if (!(day >= 1 && day <= 31) || num(settings.transferAmount) <= 0) return { known: false, hit: false, date: '' };
+    const hits = dayOfMonthHits([day], p.start, p.end);
+    return { known: true, hit: hits.length > 0, date: hits[0] || '' };
+  }
+
+  function aprPct(v) { const n = num(v); return n > 0 && n < 1 ? n * 100 : n; }
+
+  // Suggestion, in three passes over the pot:
+  //  1) every card's minimum (highest APR first if money is short)
+  //  2) cards over 30% utilisation, worst first, down to 30%
+  //  3) whatever is left goes to the highest APR card, then the next.
+  // cards: [{ id, balance, min, limit, apr }]
+  function suggest(pool, cards) {
+    const res = {};
+    cards.forEach(c => { res[c.id] = { pay: 0, why: [] }; });
+    let left = Math.max(0, Math.floor(num(pool)));
+    const owed = c => r2(Math.max(0, c.balance) - res[c.id].pay);
+    const give = (c, amt, why) => {
+      amt = r2(Math.min(amt, left, owed(c)));
+      if (amt <= 0) return 0;
+      res[c.id].pay = r2(res[c.id].pay + amt);
+      left = r2(left - amt);
+      if (!res[c.id].why.includes(why)) res[c.id].why.push(why);
+      return amt;
+    };
+    const byApr = [...cards].sort((a, b) => b.apr - a.apr || b.balance - a.balance);
+    let minNeeded = 0, minShort = 0;
+    for (const c of byApr) {
+      const need = r2(Math.min(Math.max(0, c.min), Math.max(0, c.balance)));
+      minNeeded = r2(minNeeded + need);
+      minShort = r2(minShort + need - give(c, need, 'minimum'));
+    }
+    const util = c => (c.limit > 0 ? owed(c) / c.limit : 0);
+    const hot = cards.filter(c => c.limit > 0 && util(c) > 0.30).sort((a, b) => util(b) - util(a));
+    for (const c of hot) give(c, Math.ceil(owed(c) - 0.30 * c.limit), 'over 30%');
+    for (const c of byApr) give(c, owed(c), 'highest APR');
+    return { res, left, minNeeded, minShort };
+  }
+
+  // Total-balance trend. Each date's total = every card's most recent
+  // balance on or before that date, so dates where only some cards were
+  // logged don't show a fake dip.
+  function trend(history, cardIds) {
+    const rows = history
+      .map(h => ({ accountId: h.accountId, date: toISO(h.date), balance: h.balance, pay: num(h.paymentAmount) }))
+      .filter(h => cardIds.has(h.accountId) && h.date && !blank(h.balance))
+      .sort((a, b) => a.date.localeCompare(b.date));
+    const last = new Map(), points = [];
+    let i = 0;
+    while (i < rows.length) {
+      const date = rows[i].date; let paid = 0, logged = 0;
+      while (i < rows.length && rows[i].date === date) { last.set(rows[i].accountId, num(rows[i].balance)); paid += rows[i].pay; logged++; i++; }
+      let total = 0; last.forEach(v => { total += v; });
+      points.push({ date, total: r2(total), paid: r2(paid), logged });
+    }
+    return points;
+  }
+
+  return { iso, parseISO, addDays, num, blank, r2, toISO, weekendShift, period, dayOfMonthHits,
+           billsInWindow, isCheckingBill, upcomingInWindow, safeToPay, transferExpected, aprPct, suggest, trend };
+})();
+if (typeof module !== 'undefined') module.exports = PD;
+</script>
+
+<!-- =========================================================
+     APP: data layer (Firebase, or in-memory demo), UI, events
+     ========================================================= -->
+<script type="module">
+const DEMO = new URLSearchParams(location.search).has('demo');
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const money = (n, cents = false) => {
+  const v = Number(n) || 0, a = Math.abs(v);
+  const s = a.toLocaleString('en-US', { minimumFractionDigits: cents ? 2 : 0, maximumFractionDigits: cents ? 2 : 0 });
+  return (v < 0 ? '−$' : '$') + s;
+};
+const moneyC = n => money(n, Math.round((Number(n) || 0) * 100) % 100 !== 0);
+const fmtDay = iso => iso ? PD.parseISO(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
+const fmtDayW = iso => iso ? PD.parseISO(iso).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : '';
+const todayISO = () => PD.iso(new Date());
+
+/* ---------------- data layer ---------------- */
+// Same Firebase project and collections as dashboard.html, so the old
+// card list and every balance you ever logged show up here.
+const firebaseConfig = {
+  apiKey: "AIzaSyAlXh1jAFDVO4W_EJW6aeC42kYwY7z25gE",
+  authDomain: "household-ledger-95459.firebaseapp.com",
+  projectId: "household-ledger-95459",
+  storageBucket: "household-ledger-95459.firebasestorage.app",
+  messagingSenderId: "836650986020",
+  appId: "1:836650986020:web:ffb7582309003e560186b1"
+};
+
+async function firebaseLayer() {
+  const V = '10.12.2';
+  const [{ initializeApp }, A, F] = await Promise.all([
+    import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`),
+    import(`https://www.gstatic.com/firebasejs/${V}/firebase-auth.js`),
+    import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`),
+  ]);
+  const app = initializeApp(firebaseConfig);
+  const auth = A.getAuth(app), db = F.getFirestore(app);
+  return {
+    onAuth: cb => A.onAuthStateChanged(auth, cb),
+    signIn: (e, p) => A.signInWithEmailAndPassword(auth, e, p),
+    signOut: () => A.signOut(auth),
+    listen: (col, cb) => F.onSnapshot(F.collection(db, col), s => cb(s.docs.map(d => ({ id: d.id, ...d.data() })))),
+    newId: col => F.doc(F.collection(db, col)).id,
+    async commit(ops) {
+      for (let i = 0; i < ops.length; i += 400) { // Firestore batch limit is 500
+        const b = F.writeBatch(db);
+        for (const o of ops.slice(i, i + 400)) {
+          const ref = F.doc(db, o.col, o.id);
+          if (o.type === 'set') b.set(ref, o.data, { merge: !!o.merge });
+          else if (o.type === 'update') b.update(ref, o.data);
+          else if (o.type === 'delete') b.delete(ref);
+        }
+        await b.commit();
+      }
+    },
+  };
+}
+
+function demoLayer() {
+  const store = { accounts: [], balanceHistory: [], expenses: [], settings: [], upcoming: [], paydayCheckins: [] };
+  const subs = {};
+  const emit = col => (subs[col] || []).forEach(cb => cb(store[col].map(d => ({ ...d }))));
+  let n = 0;
+  // Made-up sample data.
+  const cards = [
+    { id: 'c1', name: 'Sapphire', owner: 'Luis', type: 'card', creditLimit: 12000, normalAPR: 24.99, start: 7400, min: 160 },
+    { id: 'c2', name: 'Freedom', owner: 'Luis', type: 'card', creditLimit: 5000, normalAPR: 27.49, start: 3100, min: 75 },
+    { id: 'c3', name: 'Discover', owner: 'Bibi', type: 'card', creditLimit: 8000, normalAPR: 21.24, start: 2600, min: 60 },
+    { id: 'c4', name: 'Target', owner: 'Bibi', type: 'card', creditLimit: 2000, normalAPR: 29.99, start: 900, min: 35 },
+  ];
+  const t = new Date();
+  for (let k = 20; k >= 4; k--) {
+    const d = PD.iso(PD.addDays(t, -14 * k - 3));
+    cards.forEach((c, j) => {
+      const bal = Math.max(0, Math.round(c.start * (0.55 + 0.45 * k / 20) + Math.sin(k + j) * 120));
+      store.balanceHistory.push({ id: 'h' + (n++), accountId: c.id, date: d, balance: bal, paymentAmount: Math.round(c.min * 2.4), minimumDue: c.min });
+    });
+  }
+  cards.forEach(c => store.accounts.push({ id: c.id, name: c.name, owner: c.owner, type: c.type, creditLimit: c.creditLimit, normalAPR: c.normalAPR, minPayment: c.min, balance: Math.round(c.start * 0.6) }));
+  store.expenses.push(
+    { id: 'e1', item: 'Mortgage', amount: 2150, frequency: 'monthly', dueDay: 1 },
+    { id: 'e2', item: 'Car payment', amount: 389, frequency: 'monthly', dueDay: 20 },
+    { id: 'e3', item: 'PSE&G', amount: 180, frequency: 'monthly', dueDay: 12 },
+    { id: 'e4', item: 'Internet', amount: 75, frequency: 'monthly', dueDay: 27 },
+    { id: 'e5', item: 'Dog food (PayPal)', amount: 140, frequency: 'monthly', dueDay: 8 },
+    { id: 'e6', item: 'Groceries on card', amount: 200, frequency: 'biweekly', accountId: 'c1' },
+  );
+  store.settings.push({ id: 'payday', payAmount: 3200, transferAmount: 1500, transferDay: 1, buffer: 300 });
+  store.upcoming.push({ id: 'u1', item: 'Car registration', amount: 120, date: '' });
+  return {
+    onAuth: cb => setTimeout(() => cb({ demo: true }), 0),
+    signIn: async () => {}, signOut: async () => location.reload(),
+    listen: (col, cb) => { (subs[col] ||= []).push(cb); setTimeout(() => emit(col), 0); return () => {}; },
+    newId: () => 'd' + (n++),
+    async commit(ops) {
+      const touched = new Set();
+      for (const o of ops) {
+        const arr = store[o.col] ||= []; const i = arr.findIndex(d => d.id === o.id);
+        if (o.type === 'delete') { if (i >= 0) arr.splice(i, 1); }
+        else if (o.type === 'set') { const doc = { ...(o.merge && i >= 0 ? arr[i] : {}), ...o.data, id: o.id }; if (i >= 0) arr[i] = doc; else arr.push(doc); }
+        else if (o.type === 'update' && i >= 0) arr[i] = { ...arr[i], ...o.data };
+        touched.add(o.col);
+      }
+      touched.forEach(emit);
+    },
+  };
+}
+
+/* ---------------- state ---------------- */
+const data = { accounts: [], balanceHistory: [], expenses: [], settings: {}, upcoming: [], paydayCheckins: [] };
+const S = {
+  date: todayISO(),
+  joint: '', paycheckIn: null, transferIn: null,
+  bal: {}, min: {}, payOverride: {},
+  range: 365,
+};
+let layer, unsubs = [], lastSuggest = null;
+const openDetails = new Set(); // keeps the bill/coming-up breakdowns open across re-renders
+document.addEventListener('toggle', ev => {
+  const k = ev.target?.dataset?.open; if (!k) return;
+  ev.target.open ? openDetails.add(k) : openDetails.delete(k);
+}, true);
+
+const DRAFT_KEY = 'payday-draft-v1';
+function saveDraft() { try { localStorage.setItem(DRAFT_KEY, JSON.stringify({ ...S, savedOn: todayISO() })); } catch (e) {} }
+function loadDraft() {
+  try {
+    const d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
+    if (d && d.savedOn === todayISO()) Object.assign(S, d);
+  } catch (e) {}
+}
+function clearDraft() { try { localStorage.removeItem(DRAFT_KEY); } catch (e) {} }
+
+// Cards in the check-in: credit cards by default (not program/loans),
+// unless switched on or off in Setup.
+const inCheckin = a => a.inCheckin !== undefined ? !!a.inCheckin : ((a.type === 'card' || !a.type) && !a.inProgram);
+const checkinCards = () => data.accounts.filter(inCheckin)
+  .sort((a, b) => String(a.owner || '').localeCompare(String(b.owner || '')) || String(a.name || '').localeCompare(String(b.name || '')));
+
+function lastEntry(accountId) {
+  let best = null;
+  for (const h of data.balanceHistory) {
+    if (h.accountId !== accountId) continue;
+    const d = PD.toISO(h.date); if (!d) continue;
+    if (!best || d > best.d) best = { d, h };
+  }
+  return best ? { date: best.d, ...best.h } : null;
+}
+function lastMin(a) {
+  const e = lastEntry(a.id);
+  if (e && !PD.blank(e.minimumDue)) return PD.num(e.minimumDue);
+  return PD.num(a.minPayment);
+}
+
+/* ---------------- check-in rendering ---------------- */
+function renderCardInputs() {
+  const cards = checkinCards();
+  if (!cards.length) { $('cardInputs').innerHTML = `<div class="empty">No cards yet. Add them in Setup.</div>`; return; }
+  $('cardInputs').innerHTML = cards.map(a => {
+    const e = lastEntry(a.id), m = lastMin(a);
+    const lastBal = e ? PD.num(e.newBalance ?? e.balance) : PD.num(a.balance);
+    return `<div class="cardrow">
+      <div class="row between"><div class="name">${esc(a.name)}<span class="owner">${esc(a.owner || '')}</span></div>
+        <span class="pill" data-util="${a.id}"></span></div>
+      <div class="grid2" style="margin-top:6px">
+        <label class="field">Balance<input data-bal="${a.id}" inputmode="decimal" value="${esc(S.bal[a.id] ?? '')}" placeholder="last ${esc(moneyC(lastBal))}"></label>
+        <label class="field">Minimum due<input data-min="${a.id}" inputmode="decimal" value="${esc(S.min[a.id] ?? '')}" placeholder="${m ? esc(moneyC(m)) : 'optional'}"></label>
+      </div>
+      <div class="small faint" style="margin-top:4px">${e ? `Last logged ${fmtDay(e.date)}` : 'Never logged'}${PD.num(a.creditLimit) ? ` · limit ${money(a.creditLimit)}` : ' · <span style="color:var(--warn)">no limit set</span>'}${PD.aprPct(a.normalAPR) ? ` · ${PD.aprPct(a.normalAPR).toFixed(2)}% APR` : ''}</div>
+    </div>`;
+  }).join('');
+}
+
+function cardModels() {
+  return checkinCards().filter(a => !PD.blank(S.bal[a.id])).map(a => ({
+    id: a.id, name: a.name,
+    balance: PD.num(S.bal[a.id]),
+    min: PD.blank(S.min[a.id]) ? lastMin(a) : PD.num(S.min[a.id]),
+    limit: PD.num(a.creditLimit), apr: PD.aprPct(a.normalAPR),
+  }));
+}
+
+function utilPill(id, balance, limit) {
+  const el = document.querySelector(`[data-util="${id}"]`); if (!el) return;
+  if (!(limit > 0) || PD.blank(balance)) { el.textContent = ''; el.className = 'pill'; el.style.display = 'none'; return; }
+  const u = PD.num(balance) / limit * 100;
+  el.style.display = ''; el.textContent = `${u.toFixed(0)}% used`; el.className = 'pill ' + (u > 30 ? 'hot' : 'ok');
+}
+
+function compute() {
+  const p = PD.period(S.date);
+  const tr = PD.transferExpected(data.settings, p);
+  const paycheckIn = S.paycheckIn ?? !p.paydayIsFuture;
+  const transferIn = S.transferIn ?? tr.hit;
+  const r = PD.safeToPay({ jointBalance: S.joint, paycheckIn, transferIn, settings: data.settings, p, bills: data.expenses, upcoming: data.upcoming });
+  return { p, tr, paycheckIn, transferIn, r };
+}
+
+function renderComputed() {
+  const { p, tr, paycheckIn, transferIn, r } = compute();
+  $('periodTitle').textContent = `Payday ${fmtDayW(p.payday)}`;
+  $('periodSub').textContent = `Next payday ${fmtDayW(p.end)} · ${p.daysToNext} day${p.daysToNext === 1 ? '' : 's'} away`;
+  $('paycheckIn').checked = paycheckIn;
+  $('paycheckInLabel').textContent = PD.num(data.settings.payAmount)
+    ? `My ${fmtDay(p.payday)} paycheck (${money(data.settings.payAmount)}) is already in this balance`
+    : `My ${fmtDay(p.payday)} paycheck is already in this balance`;
+
+  const cards = checkinCards();
+  const entered = cards.filter(a => !PD.blank(S.bal[a.id])).length;
+  $('cardsProgress').textContent = cards.length ? `${entered} of ${cards.length}` : '';
+  cards.forEach(a => utilPill(a.id, S.bal[a.id], PD.num(a.creditLimit)));
+
+  // Upcoming list
+  const ups = PD.upcomingInWindow(data.upcoming, p);
+  $('upcomingList').innerHTML = ups.length ? ups.map(u => `<div class="upc ${u.past ? 'past' : ''}">
+      <span class="what">${esc(u.item || 'Item')}<span class="small faint"> · ${u.date ? fmtDay(u.date) : 'no date'}${u.past ? ' · already passed' : (!u.counts ? ' · after next payday' : '')}</span></span>
+      <span class="num">${moneyC(u.amount)}</span>
+      <button class="x" data-action="delUpcoming" data-id="${u.id}" aria-label="Remove">×</button></div>`).join('')
+    : `<div class="small muted">Nothing extra this time.</div>`;
+
+  // Hero + math
+  const jointEntered = !PD.blank(S.joint);
+  const hero = $('hero');
+  hero.classList.toggle('neg', jointEntered && r.safe < 0);
+  const billList = r.bills.map(b => `<div class="sub">${fmtDay(b.date)} · ${esc(b.item)} · ${moneyC(b.amount)}</div>`).join('');
+  const upList = r.upcoming.map(u => `<div class="sub">${esc(u.item)} · ${moneyC(u.amount)}</div>`).join('');
+  const notes = [];
+  if (r.undatedBills.length) notes.push(`<div class="note warn">${r.undatedBills.length} bill${r.undatedBills.length > 1 ? 's have' : ' has'} no due day, so ${r.undatedBills.length > 1 ? "they aren't" : "it isn't"} counted: ${r.undatedBills.map(b => esc(b.item)).join(', ')}. Add the day in Setup.</div>`);
+  if (!PD.num(data.settings.payAmount) && !paycheckIn) notes.push(`<div class="note warn">Your paycheck amount isn't set, so it isn't counted. Add it in Setup.</div>`);
+  if (jointEntered && r.safe < 0) notes.push(`<div class="note bad">Joint is short ${money(-r.safe)} before next payday, even before card payments. Minimums still need covering, so something has to move.</div>`);
+
+  hero.innerHTML = `
+    <div class="label">Safe to send to cards before ${fmtDay(p.end)}</div>
+    <div class="big num">${jointEntered ? money(Math.max(0, Math.floor(r.safe))) : '—'}</div>
+    <div class="small muted">${jointEntered ? `keeps ${money(r.buffer)} in joint` : 'Enter the joint balance to see this'}</div>
+    <div class="math">
+      <div class="line"><span>Joint balance</span><span class="num">${jointEntered ? moneyC(r.joint) : '—'}</span></div>
+      ${r.incomeLines.map(l => `<div class="line"><span>+ ${esc(l.label)}${l.date ? ` (${fmtDay(l.date)})` : ''}</span><span class="num">${moneyC(l.amount)}</span></div>`).join('')}
+      ${tr.known || PD.num(data.settings.transferAmount) ? `<label class="check" style="margin:2px 0 4px"><input type="checkbox" id="transferIn" ${transferIn ? 'checked' : ''}><span class="small">Bibi's transfer (${money(data.settings.transferAmount)}) lands before next payday${tr.date ? `, around ${fmtDay(tr.date)}` : ''}</span></label>` : ''}
+      <details data-open="bills" ${openDetails.has('bills') ? 'open' : ''}><summary class="line"><span>− Bills before ${fmtDay(p.end)} (${r.bills.length}) <span class="faint">▾</span></span><span class="num">${moneyC(-r.billTotal)}</span></summary>${billList || '<div class="sub">None due</div>'}</details>
+      <details data-open="up" ${openDetails.has('up') ? 'open' : ''}><summary class="line"><span>− Coming up (${r.upcoming.length}) <span class="faint">▾</span></span><span class="num">${moneyC(-r.upTotal)}</span></summary>${upList || '<div class="sub">Nothing</div>'}</details>
+      <div class="line"><span>− Buffer</span><span class="num">${moneyC(-r.buffer)}</span></div>
+      <div class="line total"><span>Safe to send to cards</span><span class="num">${jointEntered ? moneyC(r.safe) : '—'}</span></div>
+    </div>
+    ${notes.join('')}`;
+
+  renderPayPanel(jointEntered ? r.safe : 0, jointEntered);
+  saveDraft();
+}
+
+function renderPayPanel(pool, jointEntered) {
+  const models = cardModels();
+  const s = PD.suggest(pool, models);
+  lastSuggest = s;
+  const panel = $('payPanel');
+  if (!models.length) { panel.innerHTML = `<div class="empty">Enter at least one card balance above.</div>`; updateTotals(); return; }
+  const active = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.pay : null;
+  if (active) { updateTotals(); return; } // don't rebuild under the cursor
+  panel.innerHTML = models.map(c => {
+    const sug = s.res[c.id].pay;
+    const val = S.payOverride[c.id] ?? '';
+    const pay = PD.blank(val) ? sug : PD.num(val);
+    const after = Math.max(0, c.balance - pay);
+    const why = s.res[c.id].why;
+    return `<div class="payrow">
+      <div><div class="name" style="font-weight:600">${esc(c.name)}</div>
+        <div class="why">${why.length ? 'Suggested ' + esc(moneyC(sug)) + ': ' + esc(why.join(' + ')) : (jointEntered ? 'Nothing left for this one' : '')}</div>
+        <div class="why" data-after="${c.id}">${c.limit > 0 ? `After: ${moneyC(after)} · ${(after / c.limit * 100).toFixed(0)}% used` : `After: ${moneyC(after)}`}</div></div>
+      <label class="field">Paying<input data-pay="${c.id}" inputmode="decimal" value="${esc(val)}" placeholder="${esc(sug.toFixed(2))}"></label>
+    </div>`;
+  }).join('') + `<div class="totals"><span class="muted">Total paying</span><span class="num" id="payTotal"></span></div>
+    <div class="small faint" id="payLeft" style="margin-top:4px"></div>
+    ${s.minShort > 0 && jointEntered ? `<div class="note bad">Not enough to cover all minimums. Short by ${moneyC(s.minShort)}.</div>` : ''}
+    ${s.left > 0 && jointEntered ? `<div class="note info">Every entered card is covered in full with ${money(s.left)} to spare.</div>` : ''}`;
+  updateTotals();
+}
+
+function payFor(id) {
+  const v = S.payOverride[id];
+  if (!PD.blank(v)) return PD.num(v);
+  return lastSuggest?.res[id]?.pay ?? 0;
+}
+function updateTotals() {
+  const models = cardModels();
+  const total = PD.r2(models.reduce((s, c) => s + payFor(c.id), 0));
+  const { r } = compute();
+  const jointEntered = !PD.blank(S.joint);
+  if ($('payTotal')) $('payTotal').textContent = moneyC(total);
+  if ($('payLeft')) $('payLeft').textContent = jointEntered
+    ? (total > r.safe + 0.005 ? `That's ${moneyC(total - r.safe)} more than the safe amount. It dips into the buffer.` : `Leaves ${moneyC(r.safe - total)} for spending, on top of the ${money(r.buffer)} buffer.`)
+    : '';
+  models.forEach(c => {
+    const el = document.querySelector(`[data-after="${c.id}"]`); if (!el) return;
+    const after = Math.max(0, c.balance - payFor(c.id));
+    el.textContent = c.limit > 0 ? `After: ${moneyC(after)} · ${(after / c.limit * 100).toFixed(0)}% used` : `After: ${moneyC(after)}`;
+  });
+  const entered = models.length;
+  $('saveStatus').textContent = entered ? `${entered} card${entered > 1 ? 's' : ''} · paying ${moneyC(total)}` : 'Enter balances to save';
+}
+
+/* ---------------- save ---------------- */
+async function saveCheckin() {
+  const models = cardModels();
+  if (!models.length) { flashStatus('Enter at least one card balance first.'); return; }
+  const date = S.date;
+  const existing = data.balanceHistory.filter(h => h.source === 'payday' && PD.toISO(h.date) === date);
+  if (existing.length && !confirm(`You already saved a check-in for ${fmtDay(date)}. Replace it?`)) return;
+  const { p, paycheckIn, transferIn, r } = compute();
+  const ops = existing.map(h => ({ type: 'delete', col: 'balanceHistory', id: h.id }));
+  let totalPay = 0, totalBal = 0;
+  for (const c of models) {
+    const pay = PD.r2(payFor(c.id));
+    const newBalance = PD.r2(Math.max(0, c.balance - pay));
+    totalPay += pay; totalBal += c.balance;
+    ops.push({ type: 'set', col: 'balanceHistory', id: layer.newId('balanceHistory'), data: {
+      accountId: c.id, date, balance: PD.r2(c.balance), paymentAmount: pay, minimumDue: PD.r2(c.min),
+      newBalance, dueDate: '', source: 'payday',
+    } });
+    const acct = { balance: newBalance, minPayment: PD.r2(c.min) };
+    if (c.limit > 0) acct.usagePct = PD.r2(newBalance / c.limit * 100);
+    ops.push({ type: 'update', col: 'accounts', id: c.id, data: acct });
+  }
+  ops.push({ type: 'set', col: 'paydayCheckins', id: date, data: {
+    date, payday: p.payday, nextPayday: p.end,
+    jointBalance: PD.blank(S.joint) ? null : PD.r2(PD.num(S.joint)),
+    paycheckIncluded: !paycheckIn, transferIncluded: !!transferIn,
+    billTotal: r.billTotal, upcomingTotal: r.upTotal, buffer: r.buffer,
+    safeToPay: PD.blank(S.joint) ? null : r.safe,
+    cardsLogged: models.length, totalBalance: PD.r2(totalBal), totalPaid: PD.r2(totalPay),
+    savedAt: new Date().toISOString(),
+  } });
+  const btn = document.querySelector('[data-action="save"]');
+  btn.disabled = true; btn.textContent = 'Saving…';
+  try {
+    await layer.commit(ops);
+    S.joint = ''; S.bal = {}; S.min = {}; S.payOverride = {}; S.paycheckIn = null; S.transferIn = null;
+    clearDraft();
+    $('jointBalance').value = '';
+    renderCardInputs(); renderComputed(); renderTrend();
+    flashStatus(`Saved. ${models.length} card${models.length > 1 ? 's' : ''}, ${moneyC(totalPay)} in payments.`);
+    showTab('trend');
+  } catch (e) {
+    console.error(e); flashStatus('Save failed. Nothing was written. Check your connection and try again.');
+  } finally { btn.disabled = false; btn.textContent = 'Save check-in'; }
+}
+function flashStatus(msg) { $('saveStatus').textContent = msg; }
+
+/* ---------------- trend ---------------- */
+function renderTrend() {
+  const ids = new Set(checkinCards().map(a => a.id));
+  const all = PD.trend(data.balanceHistory, ids);
+  const cutoff = S.range ? PD.iso(PD.addDays(new Date(), -S.range)) : '';
+  const pts = all.filter(p => !cutoff || p.date >= cutoff);
+  document.querySelectorAll('#rangeChips button').forEach(b => b.classList.toggle('on', Number(b.dataset.range) === S.range));
+
+  const now = all[all.length - 1];
+  const prev = all[all.length - 2];
+  const ago = [...all].reverse().find(p => now && PD.parseISO(p.date) <= PD.addDays(PD.parseISO(now.date), -90));
+  const paid90 = now ? all.filter(p => p.date > PD.iso(PD.addDays(PD.parseISO(now.date), -90))).reduce((s, p) => s + p.paid, 0) : 0;
+  const delta = (a, b) => {
+    if (!a || !b) return '<span class="faint">not enough history</span>';
+    const d = a.total - b.total;
+    return `<span class="${d <= 0 ? 'down' : 'up'}">${d <= 0 ? '▼' : '▲'} ${money(Math.abs(d))}</span>`;
+  };
+  $('trendStats').innerHTML = `
+    <div class="stat"><div class="k">Owed on cards now</div><div class="v num">${now ? money(now.total) : '—'}</div><div class="d">${now ? 'as of ' + fmtDay(now.date) : ''}</div></div>
+    <div class="stat"><div class="k">Since last check-in</div><div class="v num" style="font-size:18px">${delta(now, prev)}</div><div class="d faint">${prev ? 'vs ' + fmtDay(prev.date) : ''}</div></div>
+    <div class="stat"><div class="k">Last 90 days</div><div class="v num" style="font-size:18px">${delta(now, ago)}</div><div class="d faint">${ago ? 'vs ' + fmtDay(ago.date) : ''}</div></div>
+    <div class="stat"><div class="k">Paid in last 90 days</div><div class="v num">${now ? money(paid90) : '—'}</div><div class="d faint">across all cards</div></div>`;
+
+  drawChart(pts);
+
+  // By card
+  const cards = checkinCards();
+  $('byCard').innerHTML = cards.length ? `<table class="t"><thead><tr><th>Card</th><th class="r">Balance</th><th class="r">${S.range ? 'Change' : 'Since first'}</th></tr></thead><tbody>` +
+    cards.map(a => {
+      const hist = data.balanceHistory.filter(h => h.accountId === a.id && PD.toISO(h.date) && !PD.blank(h.balance))
+        .map(h => ({ d: PD.toISO(h.date), b: PD.num(h.balance) })).sort((x, y) => x.d.localeCompare(y.d));
+      const last = hist[hist.length - 1];
+      const first = hist.find(h => !cutoff || h.d >= cutoff);
+      const lim = PD.num(a.creditLimit);
+      const u = last && lim ? last.b / lim * 100 : null;
+      const ch = last && first ? last.b - first.b : null;
+      return `<tr><td>${esc(a.name)}<span class="owner">${esc(a.owner || '')}</span>
+          ${u !== null ? `<div class="bar"><i class="${u > 30 ? 'hot' : ''}" style="width:${Math.min(100, u).toFixed(0)}%"></i></div><div class="small faint">${u.toFixed(0)}% of ${money(lim)}</div>` : ''}</td>
+        <td class="r num">${last ? money(last.b) : '—'}</td>
+        <td class="r num">${ch === null ? '—' : `<span class="${ch <= 0 ? 'down' : 'up'}">${ch <= 0 ? '▼' : '▲'} ${money(Math.abs(ch))}</span>`}</td></tr>`;
+    }).join('') + '</tbody></table>' : '<div class="empty">No cards yet.</div>';
+
+  // History
+  const rows = [...all].reverse().slice(0, 30);
+  $('historyTable').innerHTML = rows.length ? `<table class="t"><thead><tr><th>Date</th><th class="r">Owed</th><th class="r">Paid</th><th class="r">Change</th></tr></thead><tbody>` +
+    rows.map((p, i) => {
+      const before = rows[i + 1];
+      const d = before ? p.total - before.total : null;
+      return `<tr><td>${fmtDay(p.date)} <span class="faint small">${PD.parseISO(p.date).getFullYear() !== new Date().getFullYear() ? PD.parseISO(p.date).getFullYear() : ''}</span></td>
+        <td class="r num">${money(p.total)}</td><td class="r num">${p.paid ? money(p.paid) : '—'}</td>
+        <td class="r num">${d === null ? '' : `<span class="${d <= 0 ? 'down' : 'up'}">${d <= 0 ? '▼' : '▲'} ${money(Math.abs(d))}</span>`}</td></tr>`;
+    }).join('') + '</tbody></table>' : '<div class="empty">No balances logged yet. Your first check-in starts the line.</div>';
+}
+
+function drawChart(pts) {
+  const box = $('chartBox');
+  if (pts.length < 2) { box.innerHTML = `<div class="empty">${pts.length ? 'One check-in so far. The line starts with the next one.' : 'Nothing in this range yet.'}</div>`; $('chartReadout').textContent = ''; return; }
+  const W = 380, H = 200, L = 44, R = 8, T = 10, B = 24;
+  const xs = pts.map(p => PD.parseISO(p.date).getTime());
+  const x0 = xs[0], x1 = xs[xs.length - 1];
+  let lo = Math.min(...pts.map(p => p.total)), hi = Math.max(...pts.map(p => p.total));
+  const pad = (hi - lo) * 0.12 || hi * 0.1 || 100; lo = Math.max(0, lo - pad); hi = hi + pad;
+  const X = t => L + (t - x0) / (x1 - x0 || 1) * (W - L - R);
+  const Y = v => T + (1 - (v - lo) / (hi - lo || 1)) * (H - T - B);
+  const line = pts.map((p, i) => `${i ? 'L' : 'M'}${X(xs[i]).toFixed(1)},${Y(p.total).toFixed(1)}`).join('');
+  const area = `${line}L${X(x1).toFixed(1)},${H - B}L${X(x0).toFixed(1)},${H - B}Z`;
+  const ticks = [0, 0.5, 1].map(f => lo + (hi - lo) * f);
+  const kfmt = v => v >= 1000 ? '$' + (v / 1000).toFixed(v >= 10000 ? 0 : 1) + 'k' : '$' + Math.round(v);
+  const xl = [0, Math.floor((pts.length - 1) / 2), pts.length - 1];
+  box.innerHTML = `<svg class="chart" viewBox="0 0 ${W} ${H}" id="chartSvg" role="img" aria-label="Total card balance over time">
+    ${ticks.map(v => `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)" stroke-width="1"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end">${kfmt(v)}</text>`).join('')}
+    <path d="${area}" fill="var(--chart-fill)"/>
+    <path d="${line}" fill="none" stroke="var(--chart)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+    ${pts.length <= 60 ? pts.map((p, i) => `<circle cx="${X(xs[i])}" cy="${Y(p.total)}" r="2.5" fill="var(--chart)"/>`).join('') : ''}
+    ${xl.map((i, k) => `<text x="${X(xs[i])}" y="${H - 8}" text-anchor="${k === 0 ? 'start' : k === 2 ? 'end' : 'middle'}">${fmtDay(pts[i].date)}${k !== 1 ? ' ’' + pts[i].date.slice(2, 4) : ''}</text>`).join('')}
+    <line id="cursor" x1="0" x2="0" y1="${T}" y2="${H - B}" stroke="var(--faint)" stroke-dasharray="3 3" visibility="hidden"/>
+    <circle id="cursorDot" r="5" fill="var(--chart)" stroke="var(--surface)" stroke-width="2" visibility="hidden"/>
+  </svg>`;
+  const svg = $('chartSvg');
+  const show = i => {
+    const p = pts[i]; const cx = X(xs[i]), cy = Y(p.total);
+    $('cursor').setAttribute('x1', cx); $('cursor').setAttribute('x2', cx); $('cursor').setAttribute('visibility', 'visible');
+    $('cursorDot').setAttribute('cx', cx); $('cursorDot').setAttribute('cy', cy); $('cursorDot').setAttribute('visibility', 'visible');
+    $('chartReadout').innerHTML = `<b class="num">${money(p.total)}</b> on ${fmtDay(p.date)}, ${p.date.slice(0, 4)}${p.paid ? ` · paid ${money(p.paid)}` : ''}`;
+  };
+  const pick = ev => {
+    const rect = svg.getBoundingClientRect();
+    const sx = (ev.clientX - rect.left) / rect.width * W;
+    let bi = 0, bd = Infinity; xs.forEach((t, i) => { const d = Math.abs(X(t) - sx); if (d < bd) { bd = d; bi = i; } });
+    show(bi);
+  };
+  svg.addEventListener('pointermove', pick); svg.addEventListener('pointerdown', pick);
+  show(pts.length - 1);
+}
+
+/* ---------------- setup ---------------- */
+function renderSetup() {
+  document.querySelectorAll('[data-setting]').forEach(inp => {
+    if (document.activeElement === inp) return;
+    const k = inp.dataset.setting; const v = data.settings[k];
+    inp.value = PD.blank(v) ? (k === 'buffer' ? '300' : '') : v;
+  });
+  const accts = [...data.accounts].sort((a, b) => (inCheckin(b) - inCheckin(a)) || String(a.name).localeCompare(String(b.name)));
+  $('setupCards').innerHTML = accts.map(a => `<div class="setrow">
+      <div class="row between"><b>${esc(a.name)}</b>
+        <label class="check" style="margin:0"><input type="checkbox" data-acct="${a.id}" data-k="inCheckin" ${inCheckin(a) ? 'checked' : ''}><span class="small">In check-in</span></label></div>
+      <div class="cols">
+        <label class="field">Owner<input type="text" data-acct="${a.id}" data-k="owner" value="${esc(a.owner || '')}"></label>
+        <label class="field">Credit limit<input data-acct="${a.id}" data-k="creditLimit" inputmode="decimal" value="${esc(a.creditLimit ?? '')}"></label>
+        <label class="field">APR %<input data-acct="${a.id}" data-k="normalAPR" inputmode="decimal" value="${esc(a.normalAPR !== undefined && a.normalAPR !== '' ? PD.aprPct(a.normalAPR) : '')}"></label>
+      </div>
+    </div>`).join('') + `
+    <details style="margin-top:10px"><summary class="link" style="color:var(--accent);font-size:14px">+ Add a card</summary>
+      <div class="cols4" style="display:grid;grid-template-columns:1.4fr 1fr 1fr .8fr;gap:6px;margin-top:8px">
+        <label class="field">Name<input type="text" id="newCardName"></label>
+        <label class="field">Owner<input type="text" id="newCardOwner"></label>
+        <label class="field">Limit<input id="newCardLimit" inputmode="decimal"></label>
+        <label class="field">APR %<input id="newCardApr" inputmode="decimal"></label>
+      </div>
+      <button class="btn small" data-action="addCard" style="margin-top:8px">Add card</button>
+    </details>`;
+
+  const bills = data.expenses.filter(b => b.frequency === 'monthly' || b.frequency === 'semimonthly')
+    .sort((a, b) => PD.num(a.dueDay || 99) - PD.num(b.dueDay || 99));
+  $('setupBills').innerHTML = (bills.length ? bills.map(b => `<div class="setrow">
+      <div class="row between"><b>${esc(b.item || 'Bill')}</b>
+        <span class="row" style="gap:4px"><label class="check" style="margin:0"><input type="checkbox" data-bill="${b.id}" data-k="countsInPayday" ${b.countsInPayday !== false ? 'checked' : ''}><span class="small">Counts</span></label>
+        <button class="x" data-action="delBill" data-id="${b.id}" aria-label="Delete bill">×</button></span></div>
+      <div class="cols">
+        <label class="field">Amount<input data-bill="${b.id}" data-k="amount" inputmode="decimal" value="${esc(b.amount ?? '')}"></label>
+        <label class="field">Due day<input data-bill="${b.id}" data-k="dueDay" inputmode="numeric" value="${esc(b.dueDay ?? '')}"></label>
+        <label class="field">${b.frequency === 'semimonthly' ? '2nd due day' : '2nd day (optional)'}<input data-bill="${b.id}" data-k="dueDay2" inputmode="numeric" value="${esc(b.dueDay2 ?? '')}"></label>
+      </div></div>`).join('') : '<div class="small muted">No bills yet.</div>') + `
+    <details style="margin-top:10px"><summary class="link" style="color:var(--accent);font-size:14px">+ Add a bill</summary>
+      <div style="display:grid;grid-template-columns:1.6fr 1fr .8fr;gap:6px;margin-top:8px">
+        <label class="field">What<input type="text" id="newBillItem"></label>
+        <label class="field">Amount<input id="newBillAmount" inputmode="decimal"></label>
+        <label class="field">Due day<input id="newBillDay" inputmode="numeric"></label>
+      </div>
+      <button class="btn small" data-action="addBill" style="margin-top:8px">Add bill</button>
+    </details>`;
+}
+
+let flashTimer;
+function savedFlash(msg = 'Saved') { const el = $('settingsSaved'); el.textContent = msg; clearTimeout(flashTimer); flashTimer = setTimeout(() => { el.textContent = ''; }, 1500); }
+
+/* ---------------- events ---------------- */
+function showTab(name) {
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === name));
+  document.querySelectorAll('section.view').forEach(s => s.classList.toggle('on', s.id === 'view-' + name));
+  $('savebar').style.display = name === 'checkin' ? '' : 'none';
+  if (name === 'trend') renderTrend();
+  if (name === 'setup') renderSetup();
+  window.scrollTo(0, 0);
+}
+
+document.addEventListener('click', async ev => {
+  const tab = ev.target.closest('#tabs button'); if (tab) return showTab(tab.dataset.tab);
+  const rng = ev.target.closest('#rangeChips button'); if (rng) { S.range = Number(rng.dataset.range); return renderTrend(); }
+  const el = ev.target.closest('[data-action]'); if (!el) return;
+  const a = el.dataset.action;
+  if (a === 'login') {
+    $('loginError').textContent = '';
+    try { await layer.signIn($('loginEmail').value.trim(), $('loginPassword').value); }
+    catch (e) { $('loginError').textContent = 'Sign-in failed. Check the email and password.'; }
+  } else if (a === 'logout') {
+    unsubs.forEach(u => u && u()); unsubs = []; await layer.signOut();
+  } else if (a === 'save') {
+    saveCheckin();
+  } else if (a === 'addUpcoming') {
+    const item = $('upItem').value.trim(), amount = PD.num($('upAmount').value);
+    if (!item || amount <= 0) { $('upItem').focus(); return; }
+    await layer.commit([{ type: 'set', col: 'upcoming', id: layer.newId('upcoming'), data: { item, amount, date: $('upDate').value || '', createdAt: new Date().toISOString() } }]);
+    $('upItem').value = ''; $('upAmount').value = ''; $('upDate').value = '';
+  } else if (a === 'delUpcoming') {
+    await layer.commit([{ type: 'delete', col: 'upcoming', id: el.dataset.id }]);
+  } else if (a === 'addCard') {
+    const name = $('newCardName').value.trim(); if (!name) return $('newCardName').focus();
+    await layer.commit([{ type: 'set', col: 'accounts', id: layer.newId('accounts'), data: {
+      name, owner: $('newCardOwner').value.trim(), type: 'card', creditLimit: PD.num($('newCardLimit').value),
+      normalAPR: PD.num($('newCardApr').value), balance: 0, minPayment: 0 } }]);
+    savedFlash('Card added');
+  } else if (a === 'addBill') {
+    const item = $('newBillItem').value.trim(); if (!item) return $('newBillItem').focus();
+    const day = PD.num($('newBillDay').value);
+    await layer.commit([{ type: 'set', col: 'expenses', id: layer.newId('expenses'), data: {
+      item, amount: PD.num($('newBillAmount').value), frequency: 'monthly', dueDay: day >= 1 && day <= 31 ? day : '' } }]);
+    savedFlash('Bill added');
+  } else if (a === 'delBill') {
+    const b = data.expenses.find(x => x.id === el.dataset.id);
+    if (b && confirm(`Delete "${b.item}"? It also disappears from the full dashboard.`)) await layer.commit([{ type: 'delete', col: 'expenses', id: b.id }]);
+  }
+});
+
+document.addEventListener('input', ev => {
+  const t = ev.target;
+  if (t.id === 'jointBalance') { S.joint = t.value; return renderComputed(); }
+  if (t.dataset.bal) { S.bal[t.dataset.bal] = t.value; return renderComputed(); }
+  if (t.dataset.min) { S.min[t.dataset.min] = t.value; return renderComputed(); }
+  if (t.dataset.pay) { S.payOverride[t.dataset.pay] = t.value; saveDraft(); return updateTotals(); }
+});
+
+document.addEventListener('change', async ev => {
+  const t = ev.target;
+  if (t.id === 'checkinDate') { S.date = t.value || todayISO(); S.paycheckIn = null; S.transferIn = null; return renderComputed(); }
+  if (t.id === 'paycheckIn') { S.paycheckIn = t.checked; return renderComputed(); }
+  if (t.id === 'transferIn') { S.transferIn = t.checked; return renderComputed(); }
+  if (t.dataset.pay) return renderComputed();
+  if (t.dataset.setting) {
+    const k = t.dataset.setting;
+    await layer.commit([{ type: 'set', col: 'settings', id: 'payday', merge: true, data: { [k]: PD.num(t.value) } }]);
+    return savedFlash();
+  }
+  if (t.dataset.acct) {
+    const k = t.dataset.k;
+    const v = k === 'inCheckin' ? t.checked : k === 'owner' ? t.value.trim() : PD.num(t.value);
+    await layer.commit([{ type: 'update', col: 'accounts', id: t.dataset.acct, data: { [k]: v } }]);
+    return savedFlash();
+  }
+  if (t.dataset.bill) {
+    const k = t.dataset.k;
+    let v = k === 'countsInPayday' ? t.checked : PD.num(t.value);
+    if ((k === 'dueDay' || k === 'dueDay2') && !(v >= 1 && v <= 31)) v = '';
+    const upd = { [k]: v };
+    const bill = data.expenses.find(b => b.id === t.dataset.bill);
+    // A second due day turns a monthly bill into a twice-a-month one, and clearing it turns it back.
+    if (k === 'dueDay2' && bill) upd.frequency = v ? 'semimonthly' : 'monthly';
+    await layer.commit([{ type: 'update', col: 'expenses', id: t.dataset.bill, data: upd }]);
+    return savedFlash();
+  }
+});
+document.addEventListener('keydown', ev => {
+  if (ev.key === 'Enter' && (ev.target.id === 'loginPassword' || ev.target.id === 'loginEmail')) document.querySelector('[data-action="login"]').click();
+});
+
+/* ---------------- boot ---------------- */
+function startListeners() {
+  const on = (col, fn) => unsubs.push(layer.listen(col, fn));
+  on('accounts', d => { data.accounts = d; renderCardInputs(); renderComputed(); if ($('view-setup').classList.contains('on')) renderSetup(); if ($('view-trend').classList.contains('on')) renderTrend(); });
+  on('balanceHistory', d => { data.balanceHistory = d; renderCardInputs(); renderComputed(); if ($('view-trend').classList.contains('on')) renderTrend(); });
+  on('expenses', d => { data.expenses = d; renderComputed(); if ($('view-setup').classList.contains('on')) renderSetup(); });
+  on('upcoming', d => { data.upcoming = d; renderComputed(); });
+  on('settings', d => { data.settings = d.find(x => x.id === 'payday') || {}; renderComputed(); if ($('view-setup').classList.contains('on')) renderSetup(); });
+}
+
+(async function boot() {
+  loadDraft();
+  try { layer = DEMO ? demoLayer() : await firebaseLayer(); }
+  catch (e) { document.body.innerHTML = '<div class="wrap"><p class="err" style="margin-top:20vh">Could not load. Check your connection and refresh.</p></div>'; return; }
+  if (DEMO) $('demoBanner').hidden = false;
+  $('checkinDate').value = S.date;
+  $('jointBalance').value = S.joint || '';
+  layer.onAuth(user => {
+    $('loginScreen').hidden = !!user; $('app').hidden = !user;
+    if (user && !unsubs.length) { startListeners(); renderComputed(); }
+  });
+})();
+</script>
+</body>
+</html>
